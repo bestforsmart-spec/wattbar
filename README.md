@@ -4,7 +4,7 @@
 
 ## Скачать
 
-WattBar 1.1 работает на MacBook с Apple Silicon и macOS 14 или новее. Скачайте ZIP, распакуйте его и перенесите `WattBar.app` в «Программы». После запуска значок появится в строке меню. [Релизы на GitHub](https://github.com/bestforsmart-spec/wattbar/releases)
+WattBar 1.1 работает на MacBook с Apple Silicon и macOS 14 или новее. Скачайте ZIP, распакуйте его и перенесите `WattBar.app` в «Программы». После запуска значок появится в строке меню. [Страница WattBar](https://wattbar.45-144-220-141.sslip.io/) · [Релизы на GitHub](https://github.com/bestforsmart-spec/wattbar/releases)
 
 Сборка 1.1 не прошла нотарификацию Apple. Для первого запуска загруженной копии macOS может запросить отдельное подтверждение в «Конфиденциальности и безопасности». [Инструкция Apple](https://support.apple.com/ru-ru/102445)
 

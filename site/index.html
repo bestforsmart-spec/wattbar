@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WattBar — батарея MacBook в строке меню</title>
+  <meta name="description" content="WattBar показывает заряд и мощность MacBook в строке меню. Графики потребления в ваттах за 5 минут, сутки и 10 дней.">
+  <meta name="theme-color" content="#f6f8fc">
+  <link rel="canonical" href="https://wattbar.45-144-220-141.sslip.io/">
+  <link rel="icon" href="assets/wattbar-icon.webp" type="image/webp">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="WattBar — батарея MacBook в строке меню">
+  <meta property="og:description" content="Мощность в ваттах, прогноз зарядки и история потребления MacBook.">
+  <meta property="og:url" content="https://wattbar.45-144-220-141.sslip.io/">
+  <meta property="og:image" content="https://wattbar.45-144-220-141.sslip.io/assets/wattbar-panel.webp">
+  <style>
+    :root {
+      color-scheme: light;
+      --paper: #f6f8fc;
+      --ink: #10192c;
+      --muted: #4b5870;
+      --line: #dce3ee;
+      --blue: #204fda;
+      --blue-hover: #193eb4;
+      --focus: #6d64ff;
+      --white: #fff;
+      --night: #071226;
+      --night-high: #132449;
+      --night-blue: #3b56aa;
+      --night-teal: #12556e;
+      --preview-grid: #acbfff19;
+      --preview-shadow: #13284a23;
+      --panel-shadow: #040c23a0;
+      --panel-line: #ffffff95;
+      --status-label: #f0f7ff;
+      --status-back: #071123;
+      --status-line: #ffffff36;
+      --status-bolt: #64ebad;
+      --battery-line: #aebede;
+      --battery-full: #4ee6a8;
+      --battery-empty: #18314b;
+      --battery-label: #f8fff9;
+      --battery-shadow: #05131e;
+      --preview-label: #e2ebff;
+      --container: 1136px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; background: var(--paper); color: var(--ink); }
+    a { color: var(--blue); text-underline-offset: .21em; }
+    a:hover { text-decoration-thickness: .13em; }
+    a:focus-visible { outline: 3px solid var(--focus); outline-offset: 4px; }
+    img { display: block; max-width: 100%; }
+    h1, h2, h3, p, figure { margin: 0; }
+    .wrap { width: min(calc(100% - 72px), var(--container)); margin-inline: auto; }
+    .site-header { border-bottom: 1px solid var(--line); }
+    .topbar, .brand, .topnav, .footer-row { display: flex; align-items: center; }
+    .topbar { justify-content: space-between; min-height: 74px; gap: 20px; }
+    .brand { gap: 9px; color: var(--ink); font-size: 20px; font-weight: 750; letter-spacing: -.045em; text-decoration: none; }
+    .brand img { width: 40px; height: 40px; }
+    .topnav { gap: 26px; font-size: 14px; font-weight: 650; }
+    .topnav a { color: var(--muted); text-decoration: none; }
+    .topnav a:hover { color: var(--blue); text-decoration: underline; }
+    .hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, .98fr); gap: clamp(32px, 6vw, 92px); align-items: center; padding-block: 54px 60px; }
+    h1 { font-size: clamp(46px, 5.85vw, 82px); font-weight: 780; letter-spacing: -.073em; line-height: .99; }
+    h1 span { color: var(--blue); display: block; }
+    .intro { max-width: 450px; margin-top: 24px; color: var(--muted); font-size: clamp(17px, 1.65vw, 21px); line-height: 1.55; }
+    .action { margin-top: 30px; }
+    .download {
+      display: inline-flex; align-items: center; justify-content: center; gap: 14px;
+      min-height: 54px; padding: 0 23px; border-radius: 12px; background: var(--blue);
+      color: var(--white); font-size: 16px; font-weight: 720; text-decoration: none;
+      box-shadow: 0 8px 18px color-mix(in srgb, var(--blue) 19%, transparent);
+    }
+    .download:hover { background: var(--blue-hover); }
+    .download span { font-size: 23px; font-weight: 465; line-height: 1; }
+    .requirements { margin-top: 12px; color: var(--muted); font-size: 13px; line-height: 1.55; }
+    .preview {
+      position: relative; display: grid; justify-items: center; align-content: center; gap: 12px;
+      min-width: 0; padding: 24px 22px 26px; overflow: hidden; isolation: isolate; border-radius: 26px;
+      background:
+        radial-gradient(ellipse at 86% 9%, var(--night-blue), transparent 58%),
+        radial-gradient(ellipse at 17% 83%, var(--night-teal), transparent 56%),
+        linear-gradient(152deg, var(--night-high), var(--night) 80%);
+      box-shadow: 0 16px 36px var(--preview-shadow);
+    }
+    .preview::before {
+      position: absolute; z-index: -1; inset: 0;
+      background-image: linear-gradient(var(--preview-grid) 1px, transparent 1px), linear-gradient(90deg, var(--preview-grid) 1px, transparent 1px);
+      background-size: 30px 30px; mask-image: radial-gradient(ellipse, black, transparent 79%); content: "";
+    }
+    .status-preview {
+      display: flex; align-items: center; gap: 9px; padding: 7px 12px;
+      color: var(--status-label); background: var(--status-back); border: 1px solid var(--status-line); border-radius: 40px;
+      font-size: 13px; font-weight: 660; font-variant-numeric: tabular-nums;
+    }
+    .bolt { color: var(--status-bolt); }
+    .battery-preview {
+      position: relative; display: grid; place-items: center; min-width: 37px; height: 19px;
+      padding-inline: 3px; border: 1px solid var(--battery-line); border-radius: 4px;
+      background: linear-gradient(90deg, var(--battery-full) 62%, var(--battery-empty) 62%);
+      color: var(--battery-label); text-shadow: 0 1px 3px var(--battery-shadow), 0 0 3px var(--battery-shadow); font-size: 10px;
+    }
+    .battery-preview::after { position: absolute; right: -4px; width: 2px; height: 7px; background: var(--battery-line); border-radius: 1px; content: ""; }
+    .panel-image { width: min(100%, 246px); height: auto; border: 1px solid var(--panel-line); border-radius: 18px; box-shadow: 0 16px 38px var(--panel-shadow); }
+    .preview figcaption { color: var(--preview-label); font-size: 12px; line-height: 1.4; }
+    .features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px; border-block: 1px solid var(--line); padding-block: 30px 34px; }
+    h3 { font-size: 19px; line-height: 1.3; letter-spacing: -.025em; }
+    .features p, .support p { margin-top: 8px; color: var(--muted); font-size: 15px; line-height: 1.6; }
+    .details { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); align-items: start; gap: clamp(30px, 7vw, 94px); padding-block: 56px 66px; }
+    h2 { font-size: clamp(25px, 3.4vw, 39px); letter-spacing: -.055em; line-height: 1.1; }
+    ol { margin: 20px 0 0; padding-inline-start: 23px; line-height: 1.6; }
+    li + li { margin-top: 5px; }
+    .install-note { margin-top: 18px; color: var(--muted); font-size: 14px; line-height: 1.55; }
+    .install-links, .support-links { display: flex; flex-wrap: wrap; column-gap: 17px; row-gap: 9px; margin-top: 19px; font-size: 14px; font-weight: 680; }
+    .support { border: 1px solid var(--line); border-radius: 18px; padding: 24px; background: var(--white); }
+    .support h2 { font-size: clamp(23px, 2.8vw, 32px); }
+    .footer-row { min-height: 63px; justify-content: space-between; gap: 14px; color: var(--muted); font-size: 13px; }
+    .site-footer { border-top: 1px solid var(--line); }
+    @media (max-width: 960px) {
+      .hero { gap: 34px; }
+      h1 { font-size: clamp(43px, 6.1vw, 62px); }
+      .features { gap: 24px; }
+    }
+    @media (max-width: 720px) {
+      .wrap { width: calc(100% - 36px); }
+      .topbar { min-height: 66px; }
+      .topnav { gap: 14px; font-size: 13px; }
+      .hero { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-block: 38px 35px; }
+      h1 { font-size: clamp(40px, 9.7vw, 68px); }
+      .intro { margin-top: 16px; }
+      .action { margin-top: 20px; }
+      .preview { border-radius: 20px; }
+      .features, .details { grid-template-columns: minmax(0, 1fr); }
+      .features { gap: 20px; padding-block: 24px; }
+      .details { padding-block: 34px; }
+    }
+    @media (max-width: 350px) {
+      .wrap { width: calc(100% - 28px); }
+      .topnav { gap: 10px; }
+      .topbar { gap: 10px; }
+      .brand { gap: 4px; font-size: 18px; }
+      .brand img { width: 33px; height: 33px; }
+      h1 { font-size: 38px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <div class="wrap topbar">
+      <a class="brand" href="./"><img src="assets/wattbar-icon.webp" alt="" width="40" height="40">WattBar</a>
+      <nav class="topnav" aria-label="Разделы сайта">
+        <a href="#install">Установка</a>
+        <a href="https://github.com/bestforsmart-spec/wattbar">GitHub <span aria-hidden="true">↗</span></a>
+      </nav>
+    </div>
+  </header>
+  <main class="wrap">
+    <section class="hero" aria-labelledby="page-title" data-od-id="download">
+      <div>
+        <h1 id="page-title">Заряд MacBook <span>в строке меню</span></h1>
+        <p class="intro">Видно, сколько энергии берёт Mac, сколько ватт идёт в батарею и когда она зарядится. История потребления открывается одним кликом.</p>
+        <div class="action">
+          <a class="download" href="downloads/WattBar-1.1-arm64.zip" download>Скачать WattBar <span aria-hidden="true">↓</span></a>
+          <p class="requirements">Версия 1.1 · macOS 14 и новее · Apple Silicon · ZIP, 2 МБ</p>
+        </div>
+      </div>
+      <figure class="preview">
+        <div class="status-preview" aria-hidden="true"><span class="bolt">ϟ</span> 44 W <span class="battery-preview">63 %</span></div>
+        <img class="panel-image" src="assets/wattbar-panel.webp" width="688" height="1658" alt="Панель WattBar с мощностью зарядки, прогнозом и графиком потребления MacBook">
+        <figcaption>Панель WattBar с примером показаний</figcaption>
+      </figure>
+    </section>
+    <section class="features" aria-label="Возможности WattBar" data-od-id="features">
+      <article>
+        <h3>Откуда идут ватты</h3>
+        <p>Панель показывает мощность адаптера, потребление Mac и заряд или разряд батареи.</p>
+      </article>
+      <article>
+        <h3>История до 10 дней</h3>
+        <p>Переключайте 5 минут, 24 часа и 10 дней. Замеры мощности хранятся на вашем Mac.</p>
+      </article>
+      <article>
+        <h3>Панель поверх окон</h3>
+        <p>Закрепите график поверх рабочих окон. Команда выхода доступна по правому клику на значке.</p>
+      </article>
+    </section>
+    <div class="details">
+      <section id="install" aria-labelledby="install-title" data-od-id="installation">
+        <h2 id="install-title">Установка</h2>
+        <ol>
+          <li>Скачайте ZIP и распакуйте архив.</li>
+          <li>Перенесите <strong>WattBar.app</strong> в папку «Программы».</li>
+          <li>Запустите WattBar и нажмите на значок батареи в строке меню.</li>
+        </ol>
+        <p class="install-note">Сборка без нотарификации Apple. При первом запуске скачанной копии macOS может запросить отдельное подтверждение. <a href="https://support.apple.com/ru-ru/102445">Инструкция Apple</a></p>
+        <div class="install-links">
+          <a href="https://github.com/bestforsmart-spec/wattbar/releases/tag/v1.1">Релиз на GitHub</a>
+          <a href="downloads/SHA256SUMS.txt">Контрольная сумма SHA-256</a>
+        </div>
+      </section>
+      <aside class="support" aria-labelledby="support-title">
+        <h2 id="support-title">Поддержать разработчика</h2>
+        <p>WattBar бесплатен. Если приложение помогает, можно поддержать Эмиля Каимова разовым донатом.</p>
+        <div class="support-links">
+          <a href="https://auth.robokassa.ru/merchant/Invoice/1kRyIHr9KkuL8syAgW7GCw">Робокасса</a>
+          <a href="https://boosty.to/bestforsmart/donate">Boosty</a>
+          <a href="https://t.me/bestforsmart">Telegram</a>
+        </div>
+      </aside>
+    </div>
+  </main>
+  <footer class="site-footer">
+    <div class="wrap footer-row"><span>© 2026 Эмиль Каимов</span><a href="https://github.com/bestforsmart-spec/wattbar">Исходники WattBar</a></div>
+  </footer>
+</body>
+</html>
